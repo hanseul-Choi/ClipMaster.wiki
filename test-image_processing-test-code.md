@@ -460,7 +460,8 @@ androidx-ui-tooling = { group = "androidx.compose.ui", name = "ui-tooling" }
 androidx-ui-tooling-preview = { group = "androidx.compose.ui", name = "ui-tooling-preview" }
 androidx-ui-test-manifest = { group = "androidx.compose.ui", name = "ui-test-manifest" }
 androidx-ui-test-junit4 = { group = "androidx.compose.ui", name = "ui-test-junit4" }
-androidx-material3 = { group = "androidx.compose.material3", name = "material3" }
+androidx-material3 = { group = 
+"androidx.compose.material3", name = "material3" }
 
 mlkit-face-detection = { group = "com.google.mlkit", name = "face-detection", version.ref = "faceDetector" }
 mobile-ffmpeg-min-gpl = { module = "com.arthenica:mobile-ffmpeg-min-gpl", version.ref = "mobileFfmpegMinGpl" }
@@ -470,3 +471,16 @@ play-services-tasks = { module = "com.google.android.gms:play-services-tasks", v
 android-application = { id = "com.android.application", version.ref = "agp" }
 kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
 ```
+
+## assets
+
+- original
+https://github.com/user-attachments/assets/928cafff-c5b6-4bf6-b7d0-1ab2bec11914
+
+- output
+https://github.com/user-attachments/assets/ddaac84c-f5af-428d-8fec-f50d6b0b4628
+
+- headband
+![headband](https://github.com/user-attachments/assets/789208bf-05a8-40bc-a08a-2f1a4c62d0b1)
+
+
