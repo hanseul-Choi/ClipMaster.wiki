@@ -67,3 +67,28 @@ dependencies {
         - VisionProcessorBase로 프레임을 처리한다
         - CameraX API 사용 시 ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST로 설정하여 한 프레임씩 처리하도록 한다.
         - Camera2 API 사용 시, ImageFormat.YUV_420_888 포맷으로 캡처하고 Camera API 사용 시 ImageFormat.NV21 포맷으로 캡처한다.
+
+## Face Detection
+### 1. Configure the face detector
+Face Detection을 위한 옵션 설정으로 FaceDetectorOptions 객체를 활용할 수 있음
+- setPerformanceMode : speed 혹은 정확성에 따른 설정 [ PERFORMANCE_MODE_FAST(default), PERFORMANCE_MODE_ACCURATE ]
+- setLandmarkMode : 얼굴의 랜드마크(눈, 코, 귀 등) 표시 설정 [ LANDMARK_MODE_NONE(default), LANDMARK_MODE_ALL ]
+- setContourMode : 얼굴의 윤곽 표시 설정 [ CONTOUR_MODE_NONE(default), CONTOUR_MODE_ALL ]
+- setClassificationMode : 얼굴 표정 감지 설정 (웃음, 눈을 떴나 등) [ CLASSIFICATION_MODE_NONE(default), CLASSIFICATION_MODE_ALL ]
+- setMinFaceSize : 이미지 비율 대비 얼굴 사이즈를 감지하여 얼마나 작은 사이즈의 얼굴까지 감지할지 설정 [ float (default : 0.1) ] 
+- enableTracking : 얼굴 추적을 활성하하여 동일한 face id를 적용 [ false (default), true ]
+
+#### sample code
+```kotlin
+// High-accuracy landmark detection and face classification
+val highAccuracyOpts = FaceDetectorOptions.Builder()
+        .setPerformanceMode(FaceDetectorOptions.PERFORMANCE_MODE_ACCURATE)
+        .setLandmarkMode(FaceDetectorOptions.LANDMARK_MODE_ALL)
+        .setClassificationMode(FaceDetectorOptions.CLASSIFICATION_MODE_ALL)
+        .build()
+
+// Real-time contour detection
+val realTimeOpts = FaceDetectorOptions.Builder()
+        .setContourMode(FaceDetectorOptions.CONTOUR_MODE_ALL)
+        .build()
+```
