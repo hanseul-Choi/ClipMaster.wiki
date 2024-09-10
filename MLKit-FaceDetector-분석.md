@@ -92,3 +92,166 @@ val realTimeOpts = FaceDetectorOptions.Builder()
         .setContourMode(FaceDetectorOptions.CONTOUR_MODE_ALL)
         .build()
 ```
+
+### 2. prepare the input image
+mlkit에서는 다양한 소스에서 이미지 처리를 할 수 있도록 InputImage 객체를 통해서 처리한다. InputImage는 Bitmap, media.image(Camera2 API), ByteBuffer, Byte Array, file 형태를 InputImage 객체로 처리할 수 있다.
+
+#### media.image
+카메라를 사용해 캡처한 media.image를 InputImage 객체로 생성할 수 있다.
+```kotlin
+private class YourImageAnalyzer : ImageAnalysis.Analyzer {
+
+    override fun analyze(imageProxy: ImageProxy) {
+        val mediaImage = imageProxy.image
+        if (mediaImage != null) {
+            val image = InputImage.fromMediaImage(mediaImage, imageProxy.imageInfo.rotationDegrees)
+            // Pass image to an ML Kit Vision API
+            // ...
+        }
+    }
+}
+```
+
+카메라 라이브러리를 사용하지 않고 회전 정보가 필요한 경우, 다음과 같이 진행하여 얻을 수 있다.
+```kotlin
+private val ORIENTATIONS = SparseIntArray()
+
+init {
+    ORIENTATIONS.append(Surface.ROTATION_0, 0)
+    ORIENTATIONS.append(Surface.ROTATION_90, 90)
+    ORIENTATIONS.append(Surface.ROTATION_180, 180)
+    ORIENTATIONS.append(Surface.ROTATION_270, 270)
+}
+
+/**
+ * Get the angle by which an image must be rotated given the device's current
+ * orientation.
+ */
+@RequiresApi(api = Build.VERSION_CODES.LOLLIPOP)
+@Throws(CameraAccessException::class)
+private fun getRotationCompensation(cameraId: String, activity: Activity, isFrontFacing: Boolean): Int {
+    // Get the device's current rotation relative to its "native" orientation.
+    // Then, from the ORIENTATIONS table, look up the angle the image must be
+    // rotated to compensate for the device's rotation.
+    val deviceRotation = activity.windowManager.defaultDisplay.rotation
+    var rotationCompensation = ORIENTATIONS.get(deviceRotation)
+
+    // Get the device's sensor orientation.
+    val cameraManager = activity.getSystemService(CAMERA_SERVICE) as CameraManager
+    val sensorOrientation = cameraManager
+            .getCameraCharacteristics(cameraId)
+            .get(CameraCharacteristics.SENSOR_ORIENTATION)!!
+
+    if (isFrontFacing) {
+        rotationCompensation = (sensorOrientation + rotationCompensation) % 360
+    } else { // back-facing
+        rotationCompensation = (sensorOrientation - rotationCompensation + 360) % 360
+    }
+    return rotationCompensation
+}
+```
+
+이후, media.image 객체를 넘긴다.
+
+```kotlin
+val image = InputImage.fromMediaImage(mediaImage, rotation)
+```
+
+#### File Uri
+file uri를 통해서도 InputImage 객체를 생성할 수 있다.
+ACTION_GET_CONTENT의 intent를 통해서도 Galary값을 얻을 수 있다.
+
+```kotlin
+val image: InputImage
+try {
+    image = InputImage.fromFilePath(context, uri)
+} catch (e: IOException) {
+    e.printStackTrace()
+}
+```
+
+#### ByteBuffer, ByteArray
+
+```kotlin
+val image = InputImage.fromByteBuffer(
+        byteBuffer,
+        /* image width */ 480,
+        /* image height */ 360,
+        rotationDegrees,
+        InputImage.IMAGE_FORMAT_NV21 // or IMAGE_FORMAT_YV12
+)
+
+// Or:
+val image = InputImage.fromByteArray(
+        byteArray,
+        /* image width */ 480,
+        /* image height */ 360,
+        rotationDegrees,
+        InputImage.IMAGE_FORMAT_NV21 // or IMAGE_FORMAT_YV12
+)
+```
+
+#### Bitmap
+```kotlin
+val image = InputImage.fromBitmap(bitmap, 0)
+```
+
+### Face Detector Object
+Face Detector 객체는 다음과 같이 얻을 수 있다.
+
+```kotlin
+val detector = FaceDetection.getClient(options)
+// Or, to use the default option:
+// val detector = FaceDetection.getClient();
+```
+
+### Process the Image
+
+```kotlin
+val result = detector.process(image)
+        .addOnSuccessListener { faces ->
+            // Task completed successfully
+            // ...
+        }
+        .addOnFailureListener { e ->
+            // Task failed with an exception
+            // ...
+        }
+```
+
+> 특히, 카메라X를 사용할 때는 ImageProxy 가 끝났는지 확인하여 다음 이미지들을 처리해야한다.
+
+### Get information about detected faces
+result가 완료되면 Face 객체가 list로 리턴된다.
+
+```kotlin
+for (face in faces) {
+    val bounds = face.boundingBox
+    val rotY = face.headEulerAngleY // Head is rotated to the right rotY degrees
+    val rotZ = face.headEulerAngleZ // Head is tilted sideways rotZ degrees
+
+    // If landmark detection was enabled (mouth, ears, eyes, cheeks, and
+    // nose available):
+    val leftEar = face.getLandmark(FaceLandmark.LEFT_EAR)
+    leftEar?.let {
+        val leftEarPos = leftEar.position
+    }
+
+    // If contour detection was enabled:
+    val leftEyeContour = face.getContour(FaceContour.LEFT_EYE)?.points
+    val upperLipBottomContour = face.getContour(FaceContour.UPPER_LIP_BOTTOM)?.points
+
+    // If classification was enabled:
+    if (face.smilingProbability != null) {
+        val smileProb = face.smilingProbability
+    }
+    if (face.rightEyeOpenProbability != null) {
+        val rightEyeOpenProb = face.rightEyeOpenProbability
+    }
+
+    // If face tracking was enabled:
+    if (face.trackingId != null) {
+        val id = face.trackingId
+    }
+}
+```
